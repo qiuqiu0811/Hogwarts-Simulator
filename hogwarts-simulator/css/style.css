@@ -558,6 +558,14 @@ body {
 .char-attrs-mini b { color: var(--accent); }
 .char-card-locked { opacity: .6; }
 .lock-veil { filter: blur(2px); }
+.btn-new-npc {
+  border-radius: 999px; padding: 11px 20px;
+  background: var(--accent); color: #FFF8EC; border: none;
+  font-size: 14px; font-family: var(--font-kai); cursor: pointer;
+  box-shadow: 0 6px 18px rgba(139,90,43,.35); letter-spacing: 1px;
+  transition: .2s;
+}
+.btn-new-npc:hover { background: var(--accent-light); transform: translateY(-2px); }
 
 /* ═══════════ 设置页 ═══════════ */
 .settings-search {

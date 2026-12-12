@@ -126,6 +126,8 @@ const Game = {
     ["groups", "moments", "forumPosts", "diaries", "photos", "jobLog", "jobs", "relations", "installedApps", "skits"].forEach(k => { if (!s[k]) s[k] = []; });
     if (!s.customLocations) s.customLocations = [];
     if (!s.flagEvents) s.flagEvents = {};
+    if (!this.settings.world) this.settings.world = { group: true, transparentPortrait: true, deleteAffectsPlot: true, bg: "follow" };
+    if (!Array.isArray(this.settings.blacklist)) this.settings.blacklist = [];
     s.version = 2;
   },
 

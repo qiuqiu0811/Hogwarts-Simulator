@@ -6,7 +6,7 @@ ROOT = pathlib.Path(__file__).parent
 html = (ROOT / "index.html").read_text(encoding="utf-8")
 css = (ROOT / "css" / "style.css").read_text(encoding="utf-8")
 js_parts = []
-for name in ["data.js", "engine.js", "app.js"]:
+for name in ["data.js", "engine.js", "phone.js", "app.js"]:
     js_parts.append(f"/* ═══ {name} ═══ */\n" + (ROOT / "js" / name).read_text(encoding="utf-8"))
 js = "\n\n".join(js_parts)
 
@@ -17,7 +17,7 @@ html = html.replace(
 )
 # 内联 JS
 html = html.replace(
-    '<script src="js/data.js"></script>\n<script src="js/engine.js"></script>\n<script src="js/app.js"></script>',
+    '<script src="js/data.js"></script>\n<script src="js/engine.js"></script>\n<script src="js/phone.js"></script>\n<script src="js/app.js"></script>',
     "<script>\n" + js.replace("</script>", "<\\/script>") + "\n</script>",
 )
 
