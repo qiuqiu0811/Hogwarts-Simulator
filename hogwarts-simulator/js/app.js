@@ -314,9 +314,9 @@ const App = {
     $("#btn-cast").addEventListener("click", () => this.castSheet());
     $("#btn-photo").addEventListener("click", () => this.takePhoto());
     $("#btn-out").addEventListener("click", () => this.mapModal());
-    $("#btn-attr").addEventListener("click", () => this.attrModal());
-    $("#btn-map").addEventListener("click", () => this.mapModal());
     $("#btn-flag").addEventListener("click", () => this.finishEvent());
+    $("#btn-prev").addEventListener("click", () => { const s = $("#story-scroll"); s.scrollTop = 0; toast("已回到本页开头，继续上滑查看更早剧情"); });
+    $("#btn-skip").addEventListener("click", () => { if (this.typer) { this.typer.finish(); toast("已快进到本段结尾"); } });
     $("#btn-advance").addEventListener("click", () => this.advanceSheet());
     $("#btn-rewind").addEventListener("click", () => this.rewind());
     $("#stage-center-card").addEventListener("click", () => this.playerProfileModal());
@@ -646,7 +646,7 @@ const App = {
     $("#sbp-name").textContent = p.name;
     $("#scc-avatar").textContent = p.avatar || "🧙";
     $("#scc-name").textContent = p.name;
-    $("#hud-attrs").innerHTML = `<span class="hud-attr">⚡<b>${p.energy}/${p.maxEnergy || 5}</b></span><span class="hud-attr">🌸容貌 <b>${p.attrs.look}</b></span><span class="hud-attr">🪙<b>${p.galleons}</b></span>`;
+    $("#hud-attrs").innerHTML = `<span class="hud-attr">⚡<b>${p.energy}/${p.maxEnergy || 5}</b></span><span class="hud-attr">☺容貌 <b>${p.attrs.look}</b></span><span class="hud-attr">⚡体质 <b>${p.attrs.body}</b></span>`;
     $("#hud-loc").textContent = "📍 " + Story.locName(Game.state.location);
     $("#hud-time").textContent = `🕐 第${Game.state.time.year}年·${Game.state.time.month}月`;
     this.bindHudScroll();
@@ -1158,7 +1158,14 @@ const App = {
           <div class="set-ctrl">
             <div class="form-group"><label class="form-label">接口地址（OpenAI 兼容）</label><input class="txt-input" id="api-url" value="${Utils.esc(s.apiBaseUrl)}" placeholder="https://…/v1"></div>
             <div class="form-group"><label class="form-label">API 密钥</label><input class="txt-input" id="api-key" type="password" value="${Utils.esc(s.apiKey)}" placeholder="sk-…（仅保存在本机浏览器）"></div>
-            <div class="form-group"><label class="form-label">模型名称</label><input class="txt-input" id="api-model" value="${Utils.esc(s.apiModel)}" placeholder="glm-4.5-air"></div>
+            <div class="form-group"><label class="form-label">模型名称</label>
+              <div style="display:flex;gap:6px">
+                <input class="txt-input" id="api-model" value="${Utils.esc(s.apiModel)}" placeholder="glm-4.5-air" style="flex:1">
+                <button class="set-row-btn" id="api-fetch-models" style="flex-shrink:0;white-space:nowrap">⟳ 获取模型</button>
+              </div>
+              <select class="txt-input" id="api-model-select" style="display:none;margin-top:6px"></select>
+              <p class="form-hint" id="api-model-note">填好地址与密钥后点「获取模型」，自动拉取可用模型列表。</p>
+            </div>
             <div class="form-group"><label class="form-label">快速预设</label>
               <div class="seg" style="flex-wrap:wrap" id="api-presets">
                 ${GAME_DATA.API_PRESETS.map(p => `<button data-i="${GAME_DATA.API_PRESETS.indexOf(p)}" title="${Utils.esc(p.note)}">${Utils.esc(p.name)}</button>`).join("")}
@@ -1191,6 +1198,27 @@ const App = {
         body.querySelector("#preset-note").textContent = `💡 ${p.note}`;
       }));
       body.querySelector("#line-uu").addEventListener("click", () => toast("复刻版不提供平台计费线路，请使用自接 API"));
+      body.querySelector("#api-fetch-models").addEventListener("click", async () => {
+        this.saveApiConfig(body);
+        const btn = body.querySelector("#api-fetch-models");
+        const note = body.querySelector("#api-model-note");
+        btn.disabled = true; btn.textContent = "获取中…";
+        try {
+          const models = await AI.listModels();
+          if (!models.length) throw new Error("返回的模型列表为空，请手填模型名");
+          const sel = body.querySelector("#api-model-select");
+          sel.style.display = "block";
+          sel.innerHTML = models.map(m => `<option value="${Utils.esc(m)}" ${m === Game.settings.apiModel ? "selected" : ""}>${Utils.esc(m)}</option>`).join("");
+          sel.onchange = () => { body.querySelector("#api-model").value = sel.value; Game.settings.apiModel = sel.value; Game.saveSettings(); };
+          note.textContent = `✅ 连接成功！获取到 ${models.length} 个模型，请从下拉列表选择（当前：${Utils.esc(Game.settings.apiModel)}）`;
+          note.style.color = "#5A7A4E";
+        } catch (e) {
+          note.textContent = "❌ " + (e.message || e).toString().slice(0, 160);
+          note.style.color = "var(--danger)";
+        } finally {
+          btn.disabled = false; btn.textContent = "⟳ 获取模型";
+        }
+      });
       body.querySelector("#api-test").addEventListener("click", async () => {
         this.saveApiConfig(body);
         loading(true, "正在尝试连接…");

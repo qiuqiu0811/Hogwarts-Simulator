@@ -51,16 +51,13 @@
         <div class="stage-bg" id="stage-bg"></div>
         <button class="stage-fab cast" id="btn-cast" title="登场人物">👥</button>
         <div class="stage-fabs-right">
-          <button class="stage-fab sq" id="btn-photo">📷<span>留影</span></button>
-          <button class="stage-fab sq" id="btn-out">🚪<span>出门</span></button>
+          <button class="stage-fab sq" id="btn-photo">🎞<span>留影</span></button>
+          <button class="stage-fab sq thumb" id="btn-out"><span class="thumb-img"></span><span class="thumb-bar">📍 出门</span></button>
         </div>
         <div class="stage-center-card" id="stage-center-card">
           <div class="scc-avatar" id="scc-avatar">🧙</div>
           <div class="scc-name" id="scc-name">主角</div>
           <div class="scc-hint">点击设置主控立绘与人物资料</div>
-        </div>
-        <div class="story-scroll" id="story-scroll">
-          <div id="story-feed"></div>
         </div>
       </div>
 
@@ -70,14 +67,18 @@
           <div class="sbp-head">
             <span class="sbp-name" id="sbp-name">主角</span>
             <span class="sbp-icons">
-              <button class="sbp-icon" id="btn-attr" title="属性面板">📊</button>
-              <button class="sbp-icon" id="btn-map" title="世界地图">🗺️</button>
+              <button class="sbp-icon" id="btn-prev" title="回看">◁</button>
+              <button class="sbp-icon" id="btn-skip" title="快进">▷</button>
               <button class="sbp-icon" id="btn-flag" title="手动完结当前事件">🚩</button>
             </span>
-          </div>
-          <div class="sbp-row">
             <button class="advance-pill" id="btn-advance">推进剧情 ＞</button>
-            <button class="regen-btn" id="btn-rewind">↻ 重生成开场</button>
+          </div>
+          <div class="sbp-story" id="story-scroll">
+            <div id="story-feed"></div>
+          </div>
+          <div class="sbp-foot">
+            <button class="regen-btn" id="btn-rewind">⟳ 重生成开场</button>
+            <span class="sbp-tip" id="sbp-tip">点击右上「推进剧情」，展开本阶段主线故事。</span>
           </div>
         </div>
       </div>

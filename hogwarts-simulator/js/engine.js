@@ -291,15 +291,44 @@ const AI = {
     };
     const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + s.apiKey };
 
+    let res;
+    try {
+      res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal });
+    } catch (e) {
+      if (e.name === "AbortError") throw e;
+      throw new Error("网络连接失败：无法访问 " + s.apiBaseUrl + "（检查地址拼写/网络；若用单文件版双击打开，个别网关会拦截 file:// 页面，请改用本地服务器版或浏览器直接打开部署网址）");
+    }
+    if (!res.ok) {
+      const t = await res.text().catch(() => "");
+      const hint = res.status === 401 ? "（API Key 无效或过期）" : res.status === 404 ? "（接口地址可能不对，检查是否以 /v1 结尾）" : res.status === 429 ? "（请求过于频繁或额度不足）" : "";
+      throw new Error(`API ${res.status}: ${t.slice(0, 150)} ${hint}`);
+    }
     if (body.stream && onDelta) {
       return await this._streamChat(url, headers, body, onDelta, signal);
     }
-    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal });
-    if (!res.ok) { const t = await res.text(); throw new Error(`API ${res.status}: ${t.slice(0, 200)}`); }
     const j = await res.json();
     const text = j.choices?.[0]?.message?.content || "";
     onDelta && onDelta(text, true);
     return text;
+  },
+
+  /* 拉取模型列表（GET /models） */
+  async listModels() {
+    const s = Game.settings;
+    const url = s.apiBaseUrl.replace(/\/+$/, "") + "/models";
+    let res;
+    try {
+      res = await fetch(url, { headers: { "Authorization": "Bearer " + s.apiKey } });
+    } catch (e) {
+      throw new Error("网络连接失败：无法访问 " + url + "（检查地址/网络；单文件版 file:// 打开时部分网关会拦截，请用本地服务器版）");
+    }
+    if (!res.ok) {
+      const hint = res.status === 401 ? "（Key 无效）" : res.status === 404 ? "（该服务商不支持 /models 或地址不对，可手填模型名）" : "";
+      throw new Error(`获取模型失败 ${res.status} ${hint}`);
+    }
+    const j = await res.json();
+    const arr = (j.data || j.models || (Array.isArray(j) ? j : [])).map(m => m.id || m.name || m).filter(x => typeof x === "string" && x);
+    return arr;
   },
 
   async _streamChat(url, headers, body, onDelta, signal) {
