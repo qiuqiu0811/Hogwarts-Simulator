@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>霍格沃茨模拟器（子世代）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E⚡%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css" media="all" onload="this.media='all'">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══════════════ 欢迎页 ═══════════════ -->
+  <div id="welcome-screen" class="screen active">
+    <div class="sparkles" id="welcome-sparkles"></div>
+    <div class="welcome-card">
+      <h1 class="welcome-title">霍格沃茨模拟器</h1>
+      <div class="welcome-subtitle">（子世代）</div>
+      <div class="welcome-divider"></div>
+      <p class="welcome-text">霍格沃茨的大门已经敞开。你的巫师生涯，你的爱恨抉择，你的传奇——现在开始。</p>
+      <p class="welcome-text">准备好书写你的魔法篇章了吗？</p>
+      <button class="btn-pill" id="btn-enter">进入魔法世界</button>
+    </div>
+    <div class="welcome-footer">进度保存在浏览器本地 · 支持自接 API 免费游玩</div>
+  </div>
+
+  <!-- ═══════════════ 主应用 ═══════════════ -->
+  <div id="main-app" class="screen">
+
+    <!-- ─────── 页面：剧情 ─────── -->
+    <div id="page-story" class="page active">
+      <div id="story-hud" class="story-hud">
+        <div class="hud-char" id="hud-char">
+          <div class="hud-avatar" id="hud-avatar">🧙</div>
+          <div class="hud-info">
+            <div class="hud-name-row"><span id="hud-name">主角</span><span id="hud-house" class="hud-house"></span></div>
+            <div class="hud-attrs" id="hud-attrs"></div>
+          </div>
+        </div>
+        <div class="hud-time" id="hud-time">第1年 · 9月</div>
+      </div>
+
+      <div class="story-stage" id="story-stage">
+        <div class="stage-bg" id="stage-bg"></div>
+        <div class="story-scroll" id="story-scroll">
+          <div id="story-feed"></div>
+        </div>
+      </div>
+
+      <div class="story-actions" id="story-actions">
+        <div class="action-toolbar">
+          <button class="tool-btn" id="btn-flag" title="手动完结当前事件">🚩</button>
+          <button class="tool-btn" id="btn-map" title="世界地图">🗺️</button>
+          <button class="tool-btn" id="btn-attr" title="属性面板">📊</button>
+          <button class="tool-btn" id="btn-rewind" title="重生成本段">🔄</button>
+        </div>
+        <div id="options-area"></div>
+        <div class="input-row">
+          <input type="text" id="free-input" placeholder="输入你的行动…" enterkeyhint="send">
+          <button class="send-btn" id="btn-send">发送</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─────── 页面：手机 ─────── -->
+    <div id="page-phone" class="page">
+      <div class="page-header">
+        <h2>📱 手机</h2>
+        <button class="icon-btn" id="btn-phone-new">✉️</button>
+      </div>
+      <div class="page-body" id="phone-list"></div>
+    </div>
+
+    <!-- ─────── 页面：世界 ─────── -->
+    <div id="page-world" class="page">
+      <div class="page-header">
+        <h2>🌍 世界</h2>
+        <button class="icon-btn" id="btn-world-more">⋯</button>
+      </div>
+      <div class="world-subtitle" id="world-subtitle">第1年·9月 · 已登场 0 人 · 未登场 0 人</div>
+      <div class="page-body" id="world-body"></div>
+      <button class="btn-new-npc" id="btn-new-npc">＋ 新建NPC</button>
+    </div>
+
+    <!-- ─────── 页面：设置 ─────── -->
+    <div id="page-settings" class="page">
+      <div class="page-header">
+        <h2>⚙️ 设置</h2>
+        <div class="header-pills">
+          <button class="pill-btn" id="btn-sync">⇅ 同步剧本</button>
+          <button class="pill-btn" id="btn-slots">💾 存读档</button>
+          <button class="pill-btn" id="btn-exit">🚪 退出</button>
+        </div>
+      </div>
+      <div class="settings-search">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="settings-search-input" placeholder="搜索设置，如横屏、文风、字体、阅读速度">
+      </div>
+      <div class="settings-tabs" id="settings-tabs">
+        <button class="stab active" data-tab="ai">AI与额度</button>
+        <button class="stab" data-tab="play">玩法</button>
+        <button class="stab" data-tab="view">画面</button>
+        <button class="stab" data-tab="sys">系统</button>
+      </div>
+      <div class="page-body" id="settings-body"></div>
+    </div>
+
+    <!-- ─────── 底部导航 ─────── -->
+    <nav id="bottom-nav">
+      <button class="nav-btn active" data-page="story"><span class="nav-icon">📖</span><span>剧情</span></button>
+      <button class="nav-btn" data-page="phone"><span class="nav-icon">📱</span><span>手机</span></button>
+      <button class="nav-btn" data-page="world"><span class="nav-icon">🌍</span><span>世界</span></button>
+      <button class="nav-btn" data-page="settings"><span class="nav-icon">⚙️</span><span>设置</span></button>
+    </nav>
+  </div>
+
+  <!-- ═══════════════ 弹窗层 ═══════════════ -->
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
