@@ -6,12 +6,104 @@
 
 const GAME_DATA = {
 
-  /* ───────── 属性系统 ───────── */
+  /* ───────── 属性系统（核心七维，创建时可掷骰） ───────── */
   ATTRS: [
-    { key: "charm",   name: "魅力值",     icon: "✨", desc: "外貌气质与社交吸引力，影响他人对你的初始好感与交往意愿" },
-    { key: "morality", name: "道德值",    icon: "🕊️", desc: "善恶倾向。高值光明磊落，低值不择手段" },
-    { key: "magic",   name: "魔法能力值", icon: "⚡", desc: "魔力天赋与咒术水平，影响施法成功率与课程表现" },
-    { key: "dark",    name: "黑化值",     icon: "🌑", desc: "内心被黑暗侵蚀的程度。执念、仇恨与黑魔法会推高此值" }
+    { key: "look",     name: "容貌",  icon: "🌸", desc: "外貌气质，影响他人第一印象与初始好感" },
+    { key: "body",     name: "体质",  icon: "🫀", desc: "身体底子，影响耐力、恢复与抗性" },
+    { key: "wit",      name: "智力",  icon: "🧠", desc: "学习与思辨能力，影响课程表现与解谜" },
+    { key: "charm",    name: "魅力",  icon: "✨", desc: "社交吸引力与感染力，影响交往意愿" },
+    { key: "stamina",  name: "体能",  icon: "🏃", desc: "运动神经与体力储备，影响魁地奇与劳动" },
+    { key: "morality", name: "道德",  icon: "🕊️", desc: "善恶倾向。高值光明磊落，低值不择手段" },
+    { key: "dark",     name: "罪恶",  icon: "🌑", desc: "内心被黑暗侵蚀的程度。执念、仇恨与黑魔法会推高此值" }
+  ],
+  /* 附加数值：加隆（0-500）/ 黑魔法（初始固定0）/ 精力（0-5） */
+  EXTRA_STATS: [
+    { key: "galleons",  name: "加隆",   icon: "🪙", min: 0, max: 500, def: 50, fixed: false },
+    { key: "darkMagic", name: "黑魔法", icon: "🕳️", min: 0, max: 100, def: 0, fixed: true },
+    { key: "energy",    name: "精力",   icon: "⚡", min: 0, max: 5, def: 5, fixed: true }
+  ],
+  /* NPC 图鉴显示的四维 + 双关系值 */
+  NPC_ATTRS: [
+    { key: "charm",    name: "魅力", icon: "✨" },
+    { key: "wit",      name: "智力", icon: "🧠" },
+    { key: "morality", name: "道德", icon: "🕊️" },
+    { key: "dark",     name: "罪恶", icon: "🌑" }
+  ],
+  /* ───────── 课程（初始 0，随剧情成长；飞行固定） ───────── */
+  COURSES: [
+    { key: "charms",    name: "魔咒",     icon: "🪄" },
+    { key: "transfig",  name: "变形术",   icon: "🐇" },
+    { key: "potions",   name: "魔药",     icon: "⚗️" },
+    { key: "herbology", name: "草药",     icon: "🌿" },
+    { key: "astronomy", name: "天文",     icon: "🔭" },
+    { key: "history",   name: "魔法史",   icon: "📜" },
+    { key: "dada",      name: "黑魔法防御", icon: "🛡️" },
+    { key: "care",      name: "保护神奇生物", icon: "🐲" },
+    { key: "flying",    name: "飞行",     icon: "🧹", fixed: true }
+  ],
+  /* ───────── 手机应用 ───────── */
+  PHONE_APPS: [
+    { key: "chat",    name: "魔法通讯", icon: "💬", color: "#5B8DEF" },
+    { key: "forum",   name: "魔法论坛", icon: "💗", color: "#E07A9A" },
+    { key: "diary",   name: "查看日记", icon: "📖", color: "#8B6BB8" },
+    { key: "shop",    name: "魔法商店", icon: "🛒", color: "#4E9A6B" },
+    { key: "store",   name: "应用商店", icon: "🏪", color: "#C98B3A" },
+    { key: "parallel",name: "平行世界小剧场", icon: "🎬", color: "#3AA9A0" },
+    { key: "match",   name: "姻缘一线牵", icon: "💘", color: "#D95970" }
+  ],
+  PHONE_DOCK: [
+    { key: "bag",    name: "你的背包", icon: "🎒" },
+    { key: "memory", name: "你的回忆", icon: "📷" },
+    { key: "jobs",   name: "找点活干", icon: "💼" },
+    { key: "settings", name: "设置",   icon: "⚙️" }
+  ],
+  /* ───────── 魔法商店（淘货） ───────── */
+  SHOP_ITEMS: [
+    { id: "stamina_potion", name: "体力药水", icon: "🧪", price: 8,  desc: "恢复 1 点精力，学习的救命稻草", effect: "energy" },
+    { id: "choc_frog",      name: "巧克力蛙", icon: "🐸", price: 3,  desc: "附赠一张巫师卡片，集齐可换…什么都不会换", effect: "bag" },
+    { id: "butterbeer",     name: "黄油啤酒", icon: "🍺", price: 4,  desc: "三把扫帚同款配方，暖到心里", effect: "bag" },
+    { id: "quill",          name: "速记羽毛笔", icon: "🪶", price: 6, desc: "自动记录课堂笔记（成绩悄悄变好）", effect: "bag" },
+    { id: "sneakoscope",    name: "窥镜",     icon: "🔺", price: 12, desc: "有不怀好意的人靠近时会旋转发亮", effect: "bag" }
+  ],
+  /* ───────── 应用商店 ───────── */
+  STORE_APPS: [
+    { key: "owl",     name: "猫头鹰邮差", icon: "🦉", cat: "社交", price: 0,  likes: 2048, desc: "给任何人寄信，附赠一根羽毛" },
+    { key: "divine",  name: "每日占卜",   icon: "🔮", cat: "生活", price: 0,  likes: 1873, desc: "茶渣占卜每日运势，仅供参考" },
+    { key: "wandcare",name: "魔杖保养指南", icon: "🪄", cat: "工具", price: 2, likes: 966,  desc: "上光蜡使用教程与杖芯健康自测" },
+    { key: "hoghist", name: "霍格沃茨校史", icon: "🏰", cat: "阅读", price: 0,  likes: 741,  desc: "宾斯教授审定（他本人并不知道）" },
+    { key: "chess",   name: "巫师棋在线", icon: "♟️", cat: "游戏", price: 3,  likes: 1520, desc: "与城堡幽灵对弈，胜率约 3%" },
+    { key: "snack",   name: "怪味豆转盘", icon: "🍬", cat: "游戏", price: 0,  likes: 3007, desc: "转到的味道由命运决定，慎点" }
+  ],
+  /* ───────── 平行世界小剧场 ───────── */
+  PARALLEL_WORLDS: [
+    { key: "no_hog",    name: "如果当年没去霍格沃茨", icon: "🚪" },
+    { key: "gender",    name: "性别转换的世界",       icon: "🔄" },
+    { key: "muggle",    name: "大家都是麻瓜",         icon: "🏙️" },
+    { key: "medieval",  name: "中世纪魔法学院",       icon: "⚔️" },
+    { key: "modern",    name: "现代都市高中",         icon: "🏫" },
+    { key: "swap",      name: "全员交换学院",         icon: "🔀" },
+    { key: "darkwin",   name: "黑魔王胜利的时间线",   icon: "🌑" },
+    { key: "retire",    name: "大家的退休生活",       icon: "🍵" }
+  ],
+  /* ───────── 姻缘约会地点 ───────── */
+  DATE_SPOTS: ["三把扫帚", "蜂蜜公爵", "黑湖畔", "天文塔顶", "图书馆禁书区（刺激）", "霍格莫德猪头酒吧", "有求必应屋"],
+  /* ───────── 找点活干·岗位模板（AI 刷新失败时兜底） ───────── */
+  JOB_TEMPLATES: [
+    { name: "帮平斯夫人整理书架", place: "library", pay: 3, energy: 1 },
+    { name: "给温室的曼德拉草换盆", place: "greenhouse", pay: 4, energy: 2 },
+    { name: "海格的神奇生物喂食助理", place: "forbidden_forest", pay: 5, energy: 2 },
+    { name: "丽痕书店周末店员", place: "diagon", pay: 4, energy: 1 },
+    { name: "给画像们读报解闷", place: "corridor", pay: 2, energy: 1 },
+    { name: "猫头鹰棚舍清扫", place: "corridor", pay: 3, energy: 2 }
+  ],
+  /* ───────── 关系基调（关系图连线颜色） ───────── */
+  REL_TONES: [
+    { key: "kin",    name: "亲属", color: "#E08C3A" },
+    { key: "romance",name: "情感", color: "#E07A9A" },
+    { key: "close",  name: "亲近", color: "#6FA86B" },
+    { key: "know",   name: "相识", color: "#6B8CC9" },
+    { key: "tangle", name: "纠葛", color: "#9A6BC9" },
+    { key: "rival",  name: "敌对", color: "#C95B4E" }
   ],
 
   /* ───────── 学院 ───────── */

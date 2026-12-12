@@ -15,12 +15,15 @@ const Utils = {
    游戏状态（全部可序列化，存 localStorage）
    ═══════════════════════════════════════════════════ */
 const DEFAULT_STATE = {
-  version: 1,
+  version: 2,
   started: false,
   player: {
     name: "伊登·维斯特", gender: "保密", blood: "麻瓜出身",
-    look: "（未设定）", house: "", wand: "",
-    attrs: { charm: 50, morality: 50, magic: 50, dark: 50 },
+    look: "（未设定）", personality: "", house: "", wand: "",
+    attrs: { look: 50, body: 50, wit: 50, charm: 50, stamina: 50, morality: 50, dark: 50 },
+    galleons: 50, darkMagic: 0, energy: 5, maxEnergy: 5,
+    courses: {}, bag: [],
+    nickname: "", signature: "", avatar: "🧙",
     year: 1
   },
   time: { year: 1, month: 9, tick: 0 },          // 游戏内日历：年 · 月
@@ -30,9 +33,19 @@ const DEFAULT_STATE = {
   options: [],                                    // 当前待选行动
   currentEvent: null,                             // 当前进行中的事件 {title, intro, type}
   phone: {},                                      // npcId -> {msgs:[{role,text,time}], unread}
+  groups: [],                                     // 群聊 [{id,name,desc,members,msgs}]
   memories: [],                                   // 记忆卡 [{id, npc, text, time}]
   chronicle: [],                                  // 编年史（纯纪事）：[{time, text}]
   worldbookCustom: [],                            // 玩家自定义世界书
+  moments: [],                                    // 朋友圈 [{id,text,time,author,likes,comments:[]}]
+  forumPosts: [],                                 // 论坛帖 [{id,title,body,author,time,likes,collection}]
+  diaries: [],                                    // 日记 [{id,title,body,pov,time}]
+  photos: [],                                     // 留影 [{id,caption,time}]
+  jobLog: [],                                     // 工作日志 [{text,time}]
+  jobs: [],                                       // 当前岗位列表
+  relations: [],                                  // 自定义关系 [{a,b,label,tags,tone,note}]
+  installedApps: [],                              // 应用商店已安装
+  skits: [],                                      // 平行世界小剧场记录
   plotArc: 0,                                     // 主线章节进度
   flagEvents: {},                                 // 已触发的隐藏事件标记
   stats: { turns: 0, eventsDone: 0, phoneMsgs: 0 },
@@ -79,7 +92,19 @@ const DEFAULT_SETTINGS = {
   fontStyle: "kai",
   fontSize: "mid",                    // small / mid / large / xlarge
   wallpaper: "default",               // default / css 渐变 key / dataURL
-  cardAlpha: 0.92
+  cardAlpha: 0.92,
+  // 手机
+  sendMode: "single",         // single 单条即回 / burst 连发模式
+  phoneTimeMode: "story",     // story 剧本时间 / real 现实时间
+  autoFriend: true,           // NPC 随剧情主动加好友
+  verifyMsg: true,            // 验证消息 AI 判定
+  momentsAutoComment: true,   // 朋友圈发布后自动评论
+  momentsPriority: false,     // 刷新动态优先特别关心
+  pokeOn: true,               // 戳一戳
+  pokeText: "朋友戳了戳你的小脑袋",
+  customRules: "",            // 自定义互动规则
+  blacklist: [],              // 黑名单 npcId
+  diaryFont: "personal"       // 个性手写 / 统一手写 / 系统 / 黑体
 };
 
 const Game = {
@@ -90,13 +115,58 @@ const Game = {
     this.settings = this.loadSettings();
     this.state = this.loadState();
     if (!this.state) { this.state = this.freshState(); }
+    this.migrate();
+  },
+
+  /* 旧档迁移（v1 → v2 结构） */
+  migrate() {
+    const s = this.state;
+    this.migratePlayer(s.player);
+    (s.chars || []).forEach(c => this.normalizeChar(c));
+    ["groups", "moments", "forumPosts", "diaries", "photos", "jobLog", "jobs", "relations", "installedApps", "skits"].forEach(k => { if (!s[k]) s[k] = []; });
+    if (!s.customLocations) s.customLocations = [];
+    if (!s.flagEvents) s.flagEvents = {};
+    s.version = 2;
   },
 
   freshState() {
     const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
     s.chars = GAME_DATA.CHARACTERS.map(c => ({ ...JSON.parse(JSON.stringify(c)) }));
+    s.chars.forEach(c => this.normalizeChar(c));
     s.createdAt = Utils.now();
     return s;
+  },
+
+  /* 人物卡归一化：旧四维(magic)→新结构；补 love/friend */
+  normalizeChar(c) {
+    if (!c.attrs) c.attrs = {};
+    if (c.attrs.wit === undefined) c.attrs.wit = (c.attrs.magic !== undefined ? c.attrs.magic : 50);
+    if (c.attrs.magic !== undefined) delete c.attrs.magic;
+    ["look", "body", "stamina"].forEach(k => { if (c.attrs[k] === undefined) c.attrs[k] = 50; });
+    if (c.love === undefined) c.love = 0;
+    if (c.friend === undefined) c.friend = 0;
+    if (c.attack === undefined) c.attack = false;   // 是否可攻略
+    if (c.voice === undefined) c.voice = "默认";
+    return c;
+  },
+
+  /* 玩家属性归一化（旧存档迁移） */
+  migratePlayer(p) {
+    if (!p.attrs) p.attrs = {};
+    if (p.attrs.wit === undefined) p.attrs.wit = (p.attrs.magic !== undefined ? p.attrs.magic : 50);
+    if (p.attrs.magic !== undefined) delete p.attrs.magic;
+    ["look", "body", "charm", "stamina", "morality", "dark"].forEach(k => { if (p.attrs[k] === undefined) p.attrs[k] = 50; });
+    if (p.galleons === undefined) p.galleons = 50;
+    if (p.energy === undefined) p.energy = 5;
+    if (p.maxEnergy === undefined) p.maxEnergy = 5;
+    if (p.darkMagic === undefined) p.darkMagic = 0;
+    if (!p.courses) p.courses = {};
+    if (!p.bag) p.bag = [];
+    if (!p.nickname) p.nickname = "";
+    if (!p.signature) p.signature = "";
+    if (!p.avatar) p.avatar = "🧙";
+    if (!p.personality) p.personality = "";
+    return p;
   },
 
   /* ── 存档 ── */
@@ -140,6 +210,9 @@ const Game = {
     if (this.settings.timeScale === "month") { t.month += 1; if (t.month > 12) { t.month = 1; t.year += 1; this.state.player.year = t.year; } }
     else if (this.settings.timeScale === "week") { t.tick += 1; if (t.tick >= 4) { t.tick = 0; t.month += 1; if (t.month > 12) { t.month = 1; t.year += 1; this.state.player.year = t.year; } } }
     else { t.tick += 1; if (t.tick >= 3) { t.tick = 0; t.month += 1; if (t.month > 12) { t.month = 1; t.year += 1; this.state.player.year = t.year; } } }
+    // 精力随时间恢复
+    const p = this.state.player;
+    p.energy = Math.min(p.maxEnergy || 5, (p.energy || 0) + 1);
     this.moveNpcs();
     this.saveState();
   },
@@ -294,7 +367,7 @@ const Story = {
 6. 涉及原著背景人物时，其性格基调参考人物卡，言行由你原创演绎。
 7. 输出格式（严格遵守，方便解析）：
    【剧情】正文……
-   【属性变化】(可省略) 魅力值+2 之类，每行一条
+   【属性变化】(可省略) 每行一条，如：容貌+2 / 智力+1 / 加隆-5 / 黑魔法+1 / 精力-1 / 魔咒+3（课程名+分数）
    【登场人物】(可省略) 人物名,人物名
    【选项】
    A. ……
@@ -311,12 +384,15 @@ const Story = {
       const a = GAME_DATA.ATTRS.find(x => x.key === k);
       return `${a ? a.name : k}${v}`;
     }).join(" / ");
+    const courses = GAME_DATA.COURSES.filter(c => (p.courses[c.key] || 0) > 0).map(c => `${c.name}${p.courses[c.key]}`).join("、") || "均未开蒙";
     const appeared = Game.appearedChars().map(c => `${c.name}(${c.relation},看法${c.opinion},位于${this.locName(c.location)})`).join("；");
     const recent = Game.state.chronicle.slice(-15).map(c => c.text).join("；");
     const mems = Game.state.memories.slice(-8).map(m => m.text).join("；");
     return `【玩家状态】
 - 姓名：${p.name}（${p.gender}，${p.blood}，${p.year}年级${p.house ? "，" + p.house : "，尚未分院"}）
-- 属性：${attrs}
+- 核心属性：${attrs}
+- 加隆：${p.galleons ?? 50} · 精力：${p.energy ?? 5}/${p.maxEnergy || 5} · 黑魔法：${p.darkMagic || 0}
+- 课程水平：${courses}
 - 当前地点：${this.locName(st.location)}
 - 游戏时间：第${st.time.year}年 ${st.time.month}月
 ${p.house ? "- 学院：" + p.house : ""}
@@ -367,13 +443,18 @@ ${mems && Game.settings.memoryMode !== "chronicle" ? "\n【近期记忆】\n" + 
     m = text.match(/【剧情】([\s\S]*?)(?=【(?:属性变化|登场人物|选项)】|$)/);
     if (m) out.story = m[1].trim();
     else out.story = text.trim(); // 容错：无标记时整段当剧情
-    // 属性变化
+    // 属性变化（核心七维 + 加隆/黑魔法/精力 + 课程）
+    const ATTR_MAP = { "容貌": "look", "体质": "body", "智力": "wit", "魅力": "charm", "体能": "stamina", "道德": "morality", "罪恶": "dark", "黑化值": "dark", "黑化": "dark", "黑魔法": "darkMagic", "加隆": "galleons", "精力": "energy", "体力": "energy", "魔法能力值": "wit", "魔法": "wit" };
+    const COURSE_MAP = {}; GAME_DATA.COURSES.forEach(c => COURSE_MAP[c.name] = c.key);
     m = text.match(/【属性变化】([\s\S]*?)(?=【登场人物】|【选项】|$)/);
     if (m) {
       const lines = m[1].trim().split(/[\n；;]+/).map(x => x.trim()).filter(Boolean);
       for (const ln of lines) {
-        const mm = ln.match(/(魅力值|道德值|魔法能力值|黑化值)\s*([+\-−]?)\s*(\d+)/);
-        if (mm) out.attrs.push({ key: { "魅力值": "charm", "道德值": "morality", "魔法能力值": "magic", "黑化值": "dark" }[mm[1]], delta: parseInt(mm[2] === "-" || mm[2] === "−" ? "-" + mm[3] : "+" + mm[3]) });
+        const mm = ln.match(/([^+\-−\d\s]{1,7})\s*([+\-−]?)\s*(\d+)/);
+        if (!mm) continue;
+        const name = mm[1], delta = parseInt((mm[2] === "-" || mm[2] === "−" ? "-" : "+") + mm[3]);
+        if (ATTR_MAP[name]) out.attrs.push({ key: ATTR_MAP[name], delta });
+        else if (COURSE_MAP[name]) out.attrs.push({ key: "course:" + COURSE_MAP[name], delta });
       }
     }
     // 登场人物
@@ -394,8 +475,20 @@ ${mems && Game.settings.memoryMode !== "chronicle" ? "\n【近期记忆】\n" + 
 
   /* 应用属性变化 & 人物登场 */
   applyEffects(parsed) {
+    const p = Game.state.player;
     for (const a of parsed.attrs) {
-      Game.state.player.attrs[a.key] = Utils.clamp(Game.state.player.attrs[a.key] + a.delta, 0, 100);
+      if (a.key.startsWith("course:")) {
+        const ck = a.key.slice(7);
+        p.courses[ck] = Utils.clamp((p.courses[ck] || 0) + a.delta, 0, 100);
+      } else if (a.key === "galleons") {
+        p.galleons = Utils.clamp((p.galleons || 0) + a.delta, 0, 500);
+      } else if (a.key === "energy") {
+        p.energy = Utils.clamp((p.energy || 0) + a.delta, 0, p.maxEnergy || 5);
+      } else if (a.key === "darkMagic") {
+        p.darkMagic = Utils.clamp((p.darkMagic || 0) + a.delta, 0, 100);
+      } else {
+        p.attrs[a.key] = Utils.clamp((p.attrs[a.key] || 0) + a.delta, 0, 100);
+      }
     }
     for (const name of parsed.chars) {
       const c = Game.state.chars.find(x => x.name === name || x.name.includes(name) || name.includes(x.name));

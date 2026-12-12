@@ -31,45 +31,84 @@
     <!-- ─────── 页面：剧情 ─────── -->
     <div id="page-story" class="page active">
       <div id="story-hud" class="story-hud">
-        <div class="hud-char" id="hud-char">
-          <div class="hud-avatar" id="hud-avatar">🧙</div>
-          <div class="hud-info">
-            <div class="hud-name-row"><span id="hud-name">主角</span><span id="hud-house" class="hud-house"></span></div>
-            <div class="hud-attrs" id="hud-attrs"></div>
+        <div class="hud-row1">
+          <div class="hud-char" id="hud-char">
+            <div class="hud-avatar" id="hud-avatar">🧙</div>
+            <div class="hud-info">
+              <div class="hud-name-row"><span id="hud-name">主角</span></div>
+              <div class="hud-attrs" id="hud-attrs"></div>
+            </div>
           </div>
+          <button class="hud-doc" id="btn-doc" title="剧情工具">📄</button>
         </div>
-        <div class="hud-time" id="hud-time">第1年 · 9月</div>
+        <div class="hud-row2">
+          <span id="hud-loc">📍 国王十字车站·9¾站台</span>
+          <span id="hud-time">🕐 第1年·9月</span>
+        </div>
       </div>
 
       <div class="story-stage" id="story-stage">
         <div class="stage-bg" id="stage-bg"></div>
+        <button class="stage-fab cast" id="btn-cast" title="登场人物">👥</button>
+        <div class="stage-fabs-right">
+          <button class="stage-fab sq" id="btn-photo">📷<span>留影</span></button>
+          <button class="stage-fab sq" id="btn-out">🚪<span>出门</span></button>
+        </div>
+        <div class="stage-center-card" id="stage-center-card">
+          <div class="scc-avatar" id="scc-avatar">🧙</div>
+          <div class="scc-name" id="scc-name">主角</div>
+          <div class="scc-hint">点击设置主控立绘与人物资料</div>
+        </div>
         <div class="story-scroll" id="story-scroll">
           <div id="story-feed"></div>
         </div>
       </div>
 
       <div class="story-actions" id="story-actions">
-        <div class="action-toolbar">
-          <button class="tool-btn" id="btn-flag" title="手动完结当前事件">🚩</button>
-          <button class="tool-btn" id="btn-map" title="世界地图">🗺️</button>
-          <button class="tool-btn" id="btn-attr" title="属性面板">📊</button>
-          <button class="tool-btn" id="btn-rewind" title="重生成本段">🔄</button>
-        </div>
         <div id="options-area"></div>
-        <div class="input-row">
-          <input type="text" id="free-input" placeholder="输入你的行动…" enterkeyhint="send">
-          <button class="send-btn" id="btn-send">发送</button>
+        <div class="story-bottom-panel">
+          <div class="sbp-head">
+            <span class="sbp-name" id="sbp-name">主角</span>
+            <span class="sbp-icons">
+              <button class="sbp-icon" id="btn-attr" title="属性面板">📊</button>
+              <button class="sbp-icon" id="btn-map" title="世界地图">🗺️</button>
+              <button class="sbp-icon" id="btn-flag" title="手动完结当前事件">🚩</button>
+            </span>
+          </div>
+          <div class="sbp-row">
+            <button class="advance-pill" id="btn-advance">推进剧情 ＞</button>
+            <button class="regen-btn" id="btn-rewind">↻ 重生成开场</button>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- ─────── 页面：手机 ─────── -->
+    <!-- ─────── 页面：手机（桌面形态） ─────── -->
     <div id="page-phone" class="page">
-      <div class="page-header">
-        <h2>📱 手机</h2>
-        <button class="icon-btn" id="btn-phone-new">✉️</button>
+      <div class="phone-desktop">
+        <div class="phone-banner" id="phone-banner">
+          <div class="pb-bg-text" id="pb-bg">9月·第1年</div>
+          <div class="pb-row">
+            <div class="pb-avatar" id="pb-avatar">🧙</div>
+            <div class="pb-info">
+              <div class="pb-name" id="pb-name">主角</div>
+              <div class="pb-sign" id="pb-sign">点击这里编辑你的个性签名</div>
+            </div>
+          </div>
+        </div>
+        <div class="phone-scroll">
+          <div class="bgm-widget" id="bgm-widget">
+            <div class="bgm-disc" id="bgm-disc">🎵</div>
+            <div class="bgm-info">
+              <div class="bgm-title">霍格沃茨的四季</div>
+              <div class="bgm-sub">castle lo-fi · 循环播放</div>
+            </div>
+            <button class="bgm-btn" id="bgm-toggle">▶</button>
+          </div>
+          <div class="app-grid" id="app-grid"></div>
+        </div>
+        <div class="phone-dock" id="phone-dock"></div>
       </div>
-      <div class="page-body" id="phone-list"></div>
     </div>
 
     <!-- ─────── 页面：世界 ─────── -->
@@ -79,8 +118,16 @@
         <button class="icon-btn" id="btn-world-more">⋯</button>
       </div>
       <div class="world-subtitle" id="world-subtitle">第1年·9月 · 已登场 0 人 · 未登场 0 人</div>
+      <div class="world-toolbar">
+        <button class="pill-btn" id="btn-relgraph">🕸️ 关系图</button>
+        <button class="pill-btn" id="btn-favimport">⭐ 从收藏引入</button>
+        <button class="pill-btn" id="btn-new-npc">＋ 新建NPC</button>
+      </div>
+      <div class="world-search">
+        <span>🔍</span>
+        <input type="text" id="world-search-input" placeholder="搜索姓名、关系、地点或简介">
+      </div>
       <div class="page-body" id="world-body"></div>
-      <button class="btn-new-npc" id="btn-new-npc">＋ 新建NPC</button>
     </div>
 
     <!-- ─────── 页面：设置 ─────── -->
@@ -122,6 +169,7 @@
 
 <script src="js/data.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/phone.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
